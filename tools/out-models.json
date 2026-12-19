@@ -1,0 +1,287 @@
+[
+ {
+  "name": "rose_hi_bud_0",
+  "tris": 3096,
+  "verts": 1962
+ },
+ {
+  "name": "rose_hi_bud_1",
+  "tris": 3096,
+  "verts": 1962
+ },
+ {
+  "name": "rose_hi_semi_0",
+  "tris": 4248,
+  "verts": 2682
+ },
+ {
+  "name": "rose_hi_semi_1",
+  "tris": 4248,
+  "verts": 2682
+ },
+ {
+  "name": "rose_hi_open_0",
+  "tris": 4968,
+  "verts": 3132
+ },
+ {
+  "name": "rose_hi_open_1",
+  "tris": 4968,
+  "verts": 3132
+ },
+ {
+  "name": "rose_hi_full_0",
+  "tris": 5544,
+  "verts": 3492
+ },
+ {
+  "name": "rose_hi_full_1",
+  "tris": 5688,
+  "verts": 3582
+ },
+ {
+  "name": "rose_mid_bud_0",
+  "tris": 336,
+  "verts": 282
+ },
+ {
+  "name": "rose_mid_bud_1",
+  "tris": 336,
+  "verts": 282
+ },
+ {
+  "name": "rose_mid_semi_0",
+  "tris": 432,
+  "verts": 362
+ },
+ {
+  "name": "rose_mid_semi_1",
+  "tris": 432,
+  "verts": 362
+ },
+ {
+  "name": "rose_mid_open_0",
+  "tris": 480,
+  "verts": 402
+ },
+ {
+  "name": "rose_mid_open_1",
+  "tris": 480,
+  "verts": 402
+ },
+ {
+  "name": "rose_mid_full_0",
+  "tris": 528,
+  "verts": 442
+ },
+ {
+  "name": "rose_mid_full_1",
+  "tris": 528,
+  "verts": 442
+ },
+ {
+  "name": "rose_lo_0",
+  "tris": 36,
+  "verts": 28
+ },
+ {
+  "name": "rose_lo_1",
+  "tris": 36,
+  "verts": 28
+ },
+ {
+  "name": "bush_0_hi_leaves",
+  "tris": 2064,
+  "verts": 2064
+ },
+ {
+  "name": "bush_0_hi_stems",
+  "tris": 1542,
+  "verts": 1203
+ },
+ {
+  "name": "bush_0_mid_leaves",
+  "tris": 432,
+  "verts": 648
+ },
+ {
+  "name": "bush_0_mid_stems",
+  "tris": 608,
+  "verts": 465
+ },
+ {
+  "name": "bush_0_lo_leaves",
+  "tris": 32,
+  "verts": 64
+ },
+ {
+  "name": "bush_1_hi_leaves",
+  "tris": 2124,
+  "verts": 2124
+ },
+ {
+  "name": "bush_1_hi_stems",
+  "tris": 1638,
+  "verts": 1302
+ },
+ {
+  "name": "bush_1_mid_leaves",
+  "tris": 444,
+  "verts": 666
+ },
+ {
+  "name": "bush_1_mid_stems",
+  "tris": 640,
+  "verts": 490
+ },
+ {
+  "name": "bush_1_lo_leaves",
+  "tris": 32,
+  "verts": 64
+ },
+ {
+  "name": "bush_2_hi_leaves",
+  "tris": 2304,
+  "verts": 2304
+ },
+ {
+  "name": "bush_2_hi_stems",
+  "tris": 1782,
+  "verts": 1420
+ },
+ {
+  "name": "bush_2_mid_leaves",
+  "tris": 480,
+  "verts": 720
+ },
+ {
+  "name": "bush_2_mid_stems",
+  "tris": 680,
+  "verts": 520
+ },
+ {
+  "name": "bush_2_lo_leaves",
+  "tris": 32,
+  "verts": 64
+ },
+ {
+  "name": "tree_oak1_hi_trunk",
+  "tris": 9348,
+  "verts": 6230
+ },
+ {
+  "name": "tree_oak1_hi_foliage",
+  "tris": 1162,
+  "verts": 2324
+ },
+ {
+  "name": "tree_oak1_lo_trunk",
+  "tris": 2128,
+  "verts": 1660
+ },
+ {
+  "name": "tree_oak1_lo_foliage",
+  "tris": 258,
+  "verts": 516
+ },
+ {
+  "name": "tree_oak2_hi_trunk",
+  "tris": 8172,
+  "verts": 5446
+ },
+ {
+  "name": "tree_oak2_hi_foliage",
+  "tris": 1008,
+  "verts": 2016
+ },
+ {
+  "name": "tree_oak2_lo_trunk",
+  "tris": 1712,
+  "verts": 1335
+ },
+ {
+  "name": "tree_oak2_lo_foliage",
+  "tris": 204,
+  "verts": 408
+ },
+ {
+  "name": "tree_birch1_hi_trunk",
+  "tris": 7500,
+  "verts": 4998
+ },
+ {
+  "name": "tree_birch1_hi_foliage",
+  "tris": 924,
+  "verts": 1848
+ },
+ {
+  "name": "tree_birch1_lo_trunk",
+  "tris": 1584,
+  "verts": 1235
+ },
+ {
+  "name": "tree_birch1_lo_foliage",
+  "tris": 192,
+  "verts": 384
+ },
+ {
+  "name": "tree_birch2_hi_trunk",
+  "tris": 7668,
+  "verts": 5110
+ },
+ {
+  "name": "tree_birch2_hi_foliage",
+  "tris": 952,
+  "verts": 1904
+ },
+ {
+  "name": "tree_birch2_lo_trunk",
+  "tris": 1872,
+  "verts": 1460
+ },
+ {
+  "name": "tree_birch2_lo_foliage",
+  "tris": 234,
+  "verts": 468
+ },
+ {
+  "name": "tree_yew1_hi_trunk",
+  "tris": 3552,
+  "verts": 2366
+ },
+ {
+  "name": "tree_yew1_hi_foliage",
+  "tris": 512,
+  "verts": 1024
+ },
+ {
+  "name": "tree_yew1_lo_trunk",
+  "tris": 1008,
+  "verts": 785
+ },
+ {
+  "name": "tree_yew1_lo_foliage",
+  "tris": 126,
+  "verts": 252
+ },
+ {
+  "name": "tree_maple1_hi_trunk",
+  "tris": 10524,
+  "verts": 7014
+ },
+ {
+  "name": "tree_maple1_hi_foliage",
+  "tris": 1302,
+  "verts": 2604
+ },
+ {
+  "name": "tree_maple1_lo_trunk",
+  "tris": 2160,
+  "verts": 1685
+ },
+ {
+  "name": "tree_maple1_lo_foliage",
+  "tris": 264,
+  "verts": 528
+ }
+]

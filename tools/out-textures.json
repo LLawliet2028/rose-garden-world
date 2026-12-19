@@ -1,0 +1,34 @@
+[
+ {
+  "name": "bark_oak_albedo",
+  "bytes": 24565,
+  "size": [
+   512,
+   512
+  ]
+ },
+ {
+  "name": "bark_oak_normal",
+  "bytes": 252822,
+  "size": [
+   512,
+   512
+  ]
+ },
+ {
+  "name": "bark_birch_albedo",
+  "bytes": 44578,
+  "size": [
+   512,
+   512
+  ]
+ },
+ {
+  "name": "bark_birch_normal",
+  "bytes": 158619,
+  "size": [
+   512,
+   512
+  ]
+ }
+]

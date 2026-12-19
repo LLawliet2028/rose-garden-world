@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="A quiet, explorable rose garden, and a constellation written in its night sky.">
+<title>A Whole Garden of Roses</title>
+<link rel="preload" href="assets/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="A walkable rose garden"></canvas>
+
+<header class="mark" id="mark"><span>A whole garden of roses</span></header>
+
+<section class="intro" id="intro" aria-label="Introduction">
+  <div class="intro-inner">
+    <p class="eyebrow">A little place beneath the evening sky</p>
+    <h1>Since you <em>love roses</em>…</h1>
+    <p class="sub">One rose didn't feel like enough.</p>
+    <p class="body">So here is a whole garden for you. Quiet paths, warm evening light, a rose around every corner. Wander wherever you like, and take your time.</p>
+    <button class="enter" id="enter" type="button" disabled><span id="enterLabel">Gathering petals</span><i class="rule"><b id="loadBar"></b></i></button>
+  </div>
+</section>
+
+<p class="caption" id="caption" aria-live="polite"><span class="c-title" id="capTitle"></span><span class="c-copy" id="capCopy"></span></p>
+
+<div class="flower" id="flower" hidden>
+  <p class="c-title" id="flowerTitle"></p><p class="c-copy" id="flowerCopy"></p>
+  <p class="links"><button type="button" id="releasePetals">Release a few petals</button><button type="button" id="closeFlower">Close</button></p>
+</div>
+
+<button class="look-closer" id="lookCloser" type="button" hidden>Look closer</button>
+
+<nav class="menu" id="menu" aria-label="Garden" hidden>
+  <div class="menu-time" role="group" aria-label="Time of day">
+    <button type="button" data-time="golden" aria-pressed="true">Golden hour</button>
+    <button type="button" data-time="blue" aria-pressed="false">Blue hour</button>
+    <button type="button" data-time="midnight" aria-pressed="false">Midnight</button>
+  </div>
+  <div class="menu-act" role="group" aria-label="Controls">
+    <button type="button" id="modeBtn">Orbit</button>
+    <button type="button" id="tourBtn">Tour</button>
+    <button type="button" id="soundBtn">Sound off</button>
+  </div>
+</nav>
+<button class="return" id="returnBtn" type="button" hidden>Return to the garden</button>
+
+<div class="touch" id="touch" aria-hidden="true">
+  <div class="joy" id="joy"><div class="stick" id="stick"></div></div>
+  <div class="look" id="look"></div>
+</div>
+<p class="hint" id="hint">WASD to walk · drag, or click, to look · E to look closer</p>
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+<pre class="stats" id="stats" hidden></pre>
+
+<div class="fallback" id="fallback" hidden>
+  <canvas id="fbSky"></canvas>
+  <div class="fb-copy">
+    <p class="eyebrow">A little place beneath the evening sky</p>
+    <h1>Since you <em>love roses</em>…</h1>
+    <p class="body">This device can't show the 3D garden, but the night sky is still here.</p>
+    <button class="enter on" id="fbBtn" type="button"><span>See the midnight sky</span><i class="rule"><b style="width:100%"></b></i></button>
+    <p class="fb-line" id="fbLine"></p>
+  </div>
+</div>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#ddd;background:#0b1020;font-family:serif">This garden needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

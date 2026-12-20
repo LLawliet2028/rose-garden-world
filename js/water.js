@@ -72,6 +72,7 @@ export async function buildPond(scene, sky, terrain) {
   const reeds = new THREE.InstancedMesh(cardGeo(4, 1.1, 1.6, 3, .12), reedMat, 90); n = 0;
   for (let i = 0; i < 90; i++) {
     const a = (rng() < .7 ? 3.9 + (rng() - .5) * 2.4 : rng() * 6.28), R = pondRadiusAt(a) * (.93 + rng() * .15), x = P.x + Math.cos(a) * R, z = P.z + Math.sin(a) * R / 1.15;
+    if (Math.hypot(x - WORLD.bench.x, z - WORLD.bench.z) < 7.5) { reeds.setMatrixAt(n++, m.makeScale(0, 0, 0)); continue; }   // keep the view from the bench open
     m.compose(p.set(x, groundHeight(x, z) - .02, z), q.setFromEuler(e.set(0, rng() * 6.28, 0)), s.setScalar(.6 + rng() * .7)); reeds.setMatrixAt(n++, m);
   }
   reeds.computeBoundingSphere(); scene.add(reeds);

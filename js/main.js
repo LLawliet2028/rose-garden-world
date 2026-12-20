@@ -57,7 +57,7 @@ async function boot() {
   ui.on('interact', () => director.interact());
   ui.on('closeFlower', () => director.closeInspect());
   ui.on('petals', () => director.releasePetals());
-  ui.on('leaveSky', () => director.leaveMidnight(0));
+  ui.on('leaveSky', () => director.state === 'sit' ? director.stand() : director.leaveMidnight(0));
   ui.on('tour', () => director.state === 'tour' ? director.endTour(true) : director.startTour());
   ui.on('time', n => director.setTime(n));
   ui.on('mode', () => { const m = rig.mode === 'walk' ? 'orbit' : 'walk'; rig.setMode(m); ui.setMode(m); });
@@ -65,7 +65,8 @@ async function boot() {
     const order = ['off', 'garden', 'music']; const next = order[(order.indexOf(audio.mode) + 1) % 3];
     const ok = await audio.enable(next); ui.setSound(ok === false ? 'off' : next); if (ok === false) ui.toast('Sound is unavailable in this browser.');
   });
-  rig.on('escape', () => { if (director.state === 'sky') director.leaveMidnight(0); });
+  rig.on('escape', () => { if (director.state === 'sky') director.leaveMidnight(0); else if (director.state === 'sit') director.stand(); });
+  rig.on('stand', () => director.stand());
 
   // ---- resize / dpr
   const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };

@@ -103,7 +103,7 @@ export class CameraRig {
     } else if (this.mode === 'orbit') {
       const O = this.orbit; O.r += (O.tr - O.r) * (1 - Math.exp(-8 * dt)); if (!REDUCED_MOTION && !this.dragging) O.az += dt * .012; const p = this.orbitPose(); cam.position.copy(p.pos); this.yaw = p.yaw; this.pitch = p.pitch; this.ty = p.yaw; this.tp = p.pitch; this.applyOrientation(p.yaw, p.pitch);
     } else if (this.mode === 'walk') {
-      this.walk(dt, time); cam.position.set(this.pos.x, this.eyeY + this.bobOffset(), this.pos.z);
+      this.walk(dt, time); cam.position.set(this.pos.x, this.eyeY + (this.seated ? 0 : this.bobOffset()), this.pos.z);
       const k = 1 - Math.exp(-16 * dt); this.yaw += angDelta(this.yaw, this.ty) * k; this.pitch += (this.tp - this.pitch) * k; this.applyOrientation(this.yaw, this.pitch);
     }
     cam.fov = this.fov; cam.updateProjectionMatrix();
@@ -113,6 +113,11 @@ export class CameraRig {
   walk(dt, time) {
     if (!this.enabled) return;
     let fx = 0, fz = 0; const K = this.keys;
+    if (this.seated) {   // sitting: looking is free, any movement input stands up
+      if (K.has('ArrowLeft')) this.ty += 1.7 * dt; if (K.has('ArrowRight')) this.ty -= 1.7 * dt;
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown'].some(k => K.has(k)) || Math.hypot(this.joy.x, this.joy.y) > .35) this.emit('stand');
+      this.vel.set(0, 0); this.moving = 0; return;
+    }
     if (K.has('KeyW') || K.has('ArrowUp')) fz += 1; if (K.has('KeyS') || K.has('ArrowDown')) fz -= 1; if (K.has('KeyA')) fx -= 1; if (K.has('KeyD')) fx += 1;
     if (K.has('ArrowLeft')) this.ty += 1.7 * dt; if (K.has('ArrowRight')) this.ty -= 1.7 * dt;
     fx += this.joy.x; fz -= this.joy.y; const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }

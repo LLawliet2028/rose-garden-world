@@ -14,6 +14,7 @@ URL flags: `?quality=desktop|mobile|low`, `?debug` (stats overlay, `window.__gar
 ## Controls
 Desktop: WASD / arrows to walk, drag to look (click to capture mouse), E to look closer, Esc to close/exit, wheel to zoom/orbit distance.
 Mobile: left joystick walks, right side of the screen looks. Menu: Golden hour · Blue hour · Midnight, Orbit/Walk, Tour, Sound.
+Bench by the pond: walk up to it and press E (or tap "Sit and watch the sunset"). The sun slowly sets over the water; move, press E or Esc to stand up.
 
 ## Structure
 - `js/main.js` boot, single renderer + single `setAnimationLoop`, context-loss handling, fallback (no WebGL2).

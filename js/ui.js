@@ -4,8 +4,9 @@ const $ = id => document.getElementById(id);
 
 export class UI {
   constructor() {
-    this.el = { caption: $('caption'), capTitle: $('capTitle'), capCopy: $('capCopy'), flower: $('flower'), flowerTitleEl: $('flowerTitle'), flowerCopy: $('flowerCopy'), lookCloser: $('lookCloser'), menu: $('menu'), ret: $('returnBtn'), hint: $('hint'), toast: $('toast'), tour: $('tourBtn'), mode: $('modeBtn'), sound: $('soundBtn') };
+    this.el = { caption: $('caption'), capTitle: $('capTitle'), capCopy: $('capCopy'), flower: $('flower'), flowerTitleEl: $('flowerTitle'), flowerCopy: $('flowerCopy'), lookCloser: $('lookCloser'), sit: $('sitBtn'), menu: $('menu'), ret: $('returnBtn'), hint: $('hint'), toast: $('toast'), tour: $('tourBtn'), mode: $('modeBtn'), sound: $('soundBtn') };
     this.flowerTitle = ''; this.capTimer = 0; this.toastTimer = 0; this.nearHero = null; this.handlers = {};
+    this.el.sit.addEventListener('click', () => this.handlers.interact && this.handlers.interact());
     this.el.lookCloser.addEventListener('click', () => this.handlers.interact && this.handlers.interact());
     $('closeFlower').addEventListener('click', () => this.handlers.closeFlower && this.handlers.closeFlower());
     $('releasePetals').addEventListener('click', () => this.handlers.petals && this.handlers.petals());
@@ -28,6 +29,8 @@ export class UI {
   setInteract(h) {
     if (h === this.nearHero) return; this.nearHero = h; this.el.lookCloser.hidden = !h;
   }
+  setSeat(on) { if (this.el.sit.hidden === !on) return; this.el.sit.hidden = !on; }
+  setSeated(on) { this.seated = on; this.el.ret.textContent = on ? 'Stand up' : 'Return to the garden'; this.el.ret.hidden = !on && !document.body.classList.contains('sky-mode'); this.el.menu.style.visibility = on ? 'hidden' : ''; }
   showFlower(h) { const e = this.el; this.flowerTitle = h.title; e.flowerTitleEl.textContent = h.title; e.flowerCopy.textContent = h.copy; e.flower.hidden = false; requestAnimationFrame(() => e.flower.classList.add('on')); this.caption(null); }
   hideFlower() { this.flowerTitle = ''; this.el.flower.classList.remove('on'); setTimeout(() => { if (!this.flowerTitle) this.el.flower.hidden = true; }, 1200); }
   setTourActive(on) { this.tourOn = on; this.el.tour.textContent = on ? 'End tour' : 'Tour'; }

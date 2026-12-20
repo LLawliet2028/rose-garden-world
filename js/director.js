@@ -26,10 +26,37 @@ export class Director {
     this.constellation.setProgress(form, line, smooth(0, .08, f));
     // hero rose proximity hint
     const near = this.nearestHero();
-    this.ui.setInteract(near && this.state === 'garden' ? near : null);
+    this.ui.setInteract(near && this.state === 'garden' ? near : null); this.ui.setSeat(!near && this.nearBench());
   }
   nearestHero() { const p = this.rig.pos; let best = null, bd = 2.9; for (const h of this.flora.heroes) { const d = Math.hypot(h.position.x - p.x, h.position.z - p.z); if (d < bd) { bd = d; best = h; } } return best; }
-  interact() { if (this.state === 'inspect') return this.closeInspect(); const h = this.nearestHero(); if (h && this.state === 'garden') this.inspect(h); }
+  interact() {
+    if (this.state === 'inspect') return this.closeInspect();
+    if (this.state === 'sit') return this.stand();
+    if (this.state !== 'garden') return;
+    if (this.nearBench()) return this.sit();
+    const h = this.nearestHero(); if (h) this.inspect(h);
+  }
+
+  // ------------------------------------------------------------------ the bench by the pond: sit and watch the sun go down
+  benchSpot() {
+    const B = WORLD.bench, y = this.structures.benchPos.y, s = Math.sin(B.yaw), c = Math.cos(B.yaw);
+    return { pos: new THREE.Vector3(B.x + s * .02, y + 1.12, B.z + c * .02), yaw: Math.PI + B.yaw, front: new THREE.Vector3(B.x + s * 1.3, 0, B.z + c * 1.3) };
+  }
+  nearBench() { if (this.state !== 'garden') return false; const f = this.benchSpot().front, p = this.rig.pos; return Math.hypot(f.x - p.x, f.z - p.z) < 2.6; }
+  sit() {
+    if (this.state !== 'garden') return; const rig = this.rig, spot = this.benchSpot(); this.state = 'sit'; this.returnPose = rig.pose(); this.ui.setInteract(null); this.ui.setSeat(false);
+    this.sitTod0 = this.sky.target;
+    rig.flyTo({ pos: spot.pos, yaw: spot.yaw, pitch: .03, fov: 58 }, REDUCED_MOTION ? .01 : 3.2, { onDone: () => { rig.seated = true; this.ui.setSeated(true); } });
+    // the light slowly goes: golden hour -> the last of the sun on the water
+    if (this.sky.target < .85) this.sky.setTarget(.85, REDUCED_MOTION ? 5 : 80);
+    this.ui.caption(['The bench by the water', 'Stay as long as you like. The light will do the rest.'], 11000);
+  }
+  unseat() { if (this.state === 'sit') { this.rig.seated = false; this.state = 'garden'; this.ui.setSeated(false); } }
+  stand() {
+    if (this.state !== 'sit') return; const rig = this.rig; rig.seated = false; this.state = 'garden'; this.ui.setSeated(false); this.ui.caption(null);
+    const sp = this.benchSpot(), rp = this.returnPose, to = { pos: new THREE.Vector3(sp.front.x, rp.pos.y, sp.front.z), yaw: rig.yaw, pitch: 0, fov: rp.fov };
+    rig.flyTo(to, 1.6);
+  }
 
   // ------------------------------------------------------------------ inspect a hero rose
   inspect(h) {
@@ -78,6 +105,7 @@ export class Director {
     return { route, cum, seg, stops, total: t };
   }
   startTour() {
+    this.unseat();
     if (this.state !== 'garden') return; this.state = 'tour'; const tour = this.buildTour(); this.tour = tour; const rig = this.rig; let shown = -1;
     const samp = (d) => { const c = tour.cum; let lo = 0, hi = c.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] > d) hi = m; else lo = m; } const f = (d - c[lo]) / Math.max(1e-6, c[hi] - c[lo]); return tour.route[lo].clone().lerp(tour.route[hi], clamp(f, 0, 1)); };
     const start = rig.pose();
@@ -114,6 +142,7 @@ export class Director {
 
   // ------------------------------------------------------------------ midnight
   enterMidnight() {
+    this.unseat();
     if (this.state === 'sky' || this.state === 'toSky') return;
     if (this.state === 'tour') this.endTour(true); if (this.state === 'inspect') { this.ui.hideFlower(); }
     const rig = this.rig; if (rig.mode !== 'walk') { /* leave orbit first */ rig.mode = 'walk'; }

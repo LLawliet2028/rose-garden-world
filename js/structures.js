@@ -92,9 +92,9 @@ export async function buildStructures(scene, terrain) {
       const s = s0 + 1.6 + k * gap, c = pathAt(s), tg = pathTangent(s); const gy = groundHeight(c.x, c.z);
       const legs = (sg) => { const rx = tg.z * sg * halfW, rz = -tg.x * sg * halfW; return new THREE.Vector3(c.x + rx, groundHeight(c.x + rx, c.z + rz) - .12, c.z + rz); };
       const L = legs(-1), R = legs(1), pts = archPts(c, tg).map(p => { p.y += gy * 1; return p; });
-      pts.unshift(L.clone().setY(L.y)); pts.push(R.clone().setY(R.y));
+      pts.unshift(R.clone().setY(R.y)); pts.push(L.clone().setY(L.y));   // arch runs +right -> -right, so legs must start on +right
       const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', .3);
-      geos.push(new THREE.TubeGeometry(curve, 48, .017, 6, false));
+      geos.push(new THREE.TubeGeometry(curve, 64, .024, 7, false));
       frames.push({ c, tg, gy, L, R, curve, s });
       for (const q of [L, R]) { addCollider(q.x, q.z, .16, 'arch'); }
     }

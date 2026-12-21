@@ -30,3 +30,15 @@ Roses, bushes and trees are generated procedurally (`tools/lib/*.mjs`) and baked
 ## Measured (software GL, low tier, 800x450; not representative of real GPUs)
 Original site: ~113 draw calls, ~8.7 M triangles/frame, everything drawn regardless of view.
 This build: ~105–116 calls, ~0.5–0.6 M triangles in the garden; 27 calls / ~100 k triangles looking at the night sky.
+
+## Sound
+All audio is original and rendered offline by `tools/build-audio.py` (needs numpy, scipy, ffmpeg): two very soft pads (golden hour, night) that crossfade with the sky, seamless loops (wind, leaves, pond, crickets, night air) and a sprite sheet of one-shots (bird species, doves, owl, frogs, wind chimes, meteor shimmers, the 11:11 bells). Birds, pond, frogs and chimes are positional. Sound button cycles: off, on (breeze, leaves, pond, birds, crickets, frogs, owl, chimes; golden hour and night have different beds), and on with an optional very soft pad (no melody).
+
+## The 11:11 PM IST meteor shower (real time)
+Every day at 23:11 IST (17:41 UTC) the sky opens for 11 minutes. It is a pure function of the UTC clock (`js/meteors.js`), so every visitor sees the same meteors at the same moment, with no server. A quiet line at the top left shows the countdown; click it for the explanation, the time in the visitor's own time zone, and a 90-second preview. If the page is open when it begins, the sky turns to night, the bells sound, and a short message appears. Test flags (with `?debug`): `?shower=now` jumps the clock to 4 s into the next event.
+
+## The pond and the sunset seat
+The pond is a real basin (bank falls ~1 m below the waterline, silty bed, pebbly shallows, wet margin). The water shader reads a baked depth map, so it is clear in the shallows, darker where deep, dissolves into the bank, mirrors the tree line, shows caustics and a glitter road toward the sun. Lotus flowers, submerged reeds, koi, floating paper lanterns and drifting petals live in `js/water.js`; fireflies in `js/fireflies.js`. Sitting on the bench plays the sunset through a rose-and-violet sky (`SUNSET` key in `js/sky.js`) with soft lapping waves (`assets/audio/lap.mp3`).
+
+## Pond mirror (planar reflection) and its cost controls
+`js/reflection.js` renders sky, terrain, trees, rocks, bench, lanterns and reeds into a small half-float target through a mirrored camera (roses, ground cover and particles are left out). It only runs while the pond is on screen and within 60 m, every 1-3 frames by tier, and `main.js` steps it down (then off) if the frame rate stays under ~38 fps. Measured on the pond view: the mirror pass is about 46 draw calls / 180k triangles at a 378x213 target, on top of the ~92 calls / 210k triangles main pass; it costs nothing when you look away from the pond.

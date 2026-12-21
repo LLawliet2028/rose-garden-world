@@ -27,6 +27,15 @@
   </div>
 </section>
 
+<button class="event" id="eventBtn" type="button" hidden aria-expanded="false"><span class="ev-dot"></span><span id="eventText"></span></button>
+<aside class="event-sheet" id="eventSheet" hidden aria-label="The 11:11 meteor shower">
+  <p class="c-title">Every night, in real time</p>
+  <h2>The sky opens at <em>11:11 PM</em> IST</h2>
+  <p class="ev-body">Each night at 11:11 PM India Standard Time, this garden's sky stays open for eleven minutes and shooting stars begin to fall. It runs on the real clock, so everyone who is here at that moment sees the same meteors fall in the same places. Nothing is recorded or replayed; the sky is simply keeping time.</p>
+  <p class="ev-local" id="evLocal"></p>
+  <p class="ev-count" id="evCount"></p>
+  <p class="links"><button type="button" id="evPreview">Watch a preview</button><button type="button" id="evClose">Close</button></p>
+</aside>
 <p class="caption" id="caption" aria-live="polite"><span class="c-title" id="capTitle"></span><span class="c-copy" id="capCopy"></span></p>
 
 <div class="flower" id="flower" hidden>

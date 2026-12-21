@@ -37,7 +37,24 @@ export class UI {
   toast(msg, ms = 4200) { const t = this.el.toast; t.textContent = msg; t.classList.add('on'); clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => t.classList.remove('on'), ms); }
   setTime(name) { document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === name ? 'true' : 'false')); }
   setSky(on) { document.body.classList.toggle('sky-mode', on); this.el.ret.hidden = !on; this.el.menu.style.visibility = on ? 'hidden' : ''; }
+  // ---- the nightly 11:11 PM IST shower
+  initEvent(api) {
+    const btn = $('eventBtn'), sheet = $('eventSheet'); this.ev = { btn, sheet, text: $('eventText'), local: $('evLocal'), count: $('evCount'), open: false, api };
+    btn.hidden = false;
+    const toggle = on => { this.ev.open = on; btn.setAttribute('aria-expanded', on); if (on) { sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('on')); } else { sheet.classList.remove('on'); setTimeout(() => { if (!this.ev.open) sheet.hidden = true; }, 900); } };
+    btn.addEventListener('click', () => toggle(!this.ev.open)); $('evClose').addEventListener('click', () => toggle(false));
+    $('evPreview').addEventListener('click', () => { toggle(false); api.preview(); });
+  }
+  updateEvent(info, previewing) {
+    const e = this.ev; if (!e) return; const fmt = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + 'h ' : '') + String(m).padStart(h ? 2 : 1, '0') + 'm ' + String(x).padStart(2, '0') + 's'; };
+    const local = new Date(info.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }), day = new Date(info.start).toLocaleDateString([], { weekday: 'long' });
+    if (previewing) { e.text.textContent = 'A preview of the 11:11 sky'; e.btn.classList.add('live'); }
+    else if (info.active) { e.text.textContent = 'The sky is open · ' + fmt(info.secondsLeft) + ' left'; e.btn.classList.add('live'); }
+    else { e.text.textContent = 'Meteor shower · 11:11 PM IST · in ' + fmt(info.secondsToStart); e.btn.classList.remove('live'); }
+    e.local.textContent = 'Where you are: ' + day + ', ' + local;
+    e.count.textContent = info.active ? 'It is falling now.' : 'Starts in ' + fmt(info.secondsToStart);
+  }
   setMode(m) { this.el.mode.textContent = m === 'orbit' ? 'Walk' : 'Orbit'; }
-  setSound(m) { this.el.sound.textContent = m === 'off' ? 'Sound off' : m === 'garden' ? 'Garden sound' : 'Garden & piano'; }
+  setSound(m) { this.el.sound.textContent = m === 'off' ? 'Sound off' : m === 'garden' ? 'Sound on' : 'With soft pad'; }
   hintOnce() { const h = this.el.hint; h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 9000); }
 }

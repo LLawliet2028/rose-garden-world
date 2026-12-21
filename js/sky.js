@@ -8,8 +8,8 @@ const C = h => new THREE.Color(h);
 const KEYS = [
   { // golden hour
     sunEl: 10, sunAz: 252, sunCol: C(0xffa65e), sunI: 3.4, moonEl: -8, moonAz: 118, moonI: 0, moonVis: 0,
-    zenith: C(0x4f7fc0), horizon: C(0xf0b48c), ground: C(0x8a7468), glow: C(0xff8a4a).multiplyScalar(.55),
-    fog: C(0xd9b49a), fogD: .0105, hemiSky: C(0xa9c4ee), hemiGnd: C(0x6d5a3c), hemiI: .42, env: 1.0, exposure: .88, stars: 0, lantern: 0, cloud: .55, cloudLit: C(0xffb77a),
+    zenith: C(0x5a7cbc), horizon: C(0xf4a98a), ground: C(0x8a7468), glow: C(0xff8248).multiplyScalar(.62),
+    fog: C(0xe0a890), fogD: .0105, hemiSky: C(0xa9c4ee), hemiGnd: C(0x6d5a3c), hemiI: .42, env: 1.0, exposure: .88, stars: 0, lantern: 0, cloud: .55, cloudLit: C(0xffb77a),
   },
   { // blue hour
     sunEl: -4.5, sunAz: 262, sunCol: C(0xff8050), sunI: .0, moonEl: 20, moonAz: 118, moonI: .34, moonVis: .5,
@@ -22,9 +22,14 @@ const KEYS = [
     fog: C(0x0a1330), fogD: .0135, hemiSky: C(0x2a3f7a), hemiGnd: C(0x0a0f1c), hemiI: .34, env: .3, exposure: 1.25, stars: 1, lantern: 1, cloud: .05, cloudLit: C(0x445a90),
   },
 ];
+// Sunset: the sun touches the horizon, rose and violet bands, a rosy glow and pink fog. Blended in the middle of golden -> blue hour.
+const SUNSET = { sunEl: 2.2, sunAz: 256, sunCol: C(0xff6a38), sunI: 2.0, moonEl: 8, moonAz: 118, moonI: .08, moonVis: .1,
+  zenith: C(0x4a4d96), horizon: C(0xff8f7e), ground: C(0x5a4658), glow: C(0xff4f58).multiplyScalar(.95),
+  fog: C(0xd98a96), fogD: .0125, hemiSky: C(0x9a8ac8), hemiGnd: C(0x5a3c3c), hemiI: .44, env: .82, exposure: .95, stars: .04, lantern: .32, cloud: .6, cloudLit: C(0xff7f98) };
 const _c = new THREE.Color();
 function mixKeys(t, f) {
-  t = clamp(t, 0, 2); const i = Math.min(1, Math.floor(t)), u = t - i, a = KEYS[i], b = KEYS[i + 1];
+  t = clamp(t, 0, 2); let i = Math.min(1, Math.floor(t)), u = t - i, a = KEYS[i], b = KEYS[i + 1];
+  if (i === 0) { if (u < .5) { b = SUNSET; u *= 2; } else { a = SUNSET; u = (u - .5) * 2; } }
   const o = {};
   for (const k of Object.keys(a)) {
     if (a[k].isColor) o[k] = a[k].clone().lerp(b[k], u);

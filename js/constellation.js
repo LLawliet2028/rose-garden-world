@@ -78,7 +78,7 @@ export class Constellation {
     this.scene = scene; this.group = new THREE.Group(); this.group.frustumCulled = false; this.loaded = false; this.form = 0; this.line = 0; this.vis = 0;
     this.u = { uForm: { value: 0 }, uLine: { value: 0 }, uVis: { value: 0 }, uPx: { value: 1.3 }, uTime: { value: 0 }, uPal: { value: [new THREE.Color(.8, .9, 1), new THREE.Color(.97, .98, 1), new THREE.Color(1, .92, .78), new THREE.Color(1, .82, .88)] } };
     this.center = new THREE.Vector3(); this.up = new THREE.Vector3(); this.right = new THREE.Vector3();
-    this.shoot = null; this.shootT = 14; this.group.visible = false; scene.add(this.group);
+    this.shoot = null; this.shootT = 1e9;   /* shooting stars now live in meteors.js */  this.group.visible = false; scene.add(this.group);
   }
   // direction helpers (compass azimuth clockwise from north = -z)
   static dir(az, el, out = new THREE.Vector3()) { const a = az * Math.PI / 180, e = el * Math.PI / 180; return out.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); }

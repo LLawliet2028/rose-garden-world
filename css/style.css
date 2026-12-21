@@ -52,6 +52,22 @@ body.in .menu{opacity:1}
 .hint.on{opacity:1}
 .toast{position:fixed;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:0 24px;text-align:center;font:italic 400 1.4rem/1.4 var(--serif);opacity:0;transition:opacity 1s;pointer-events:none;text-shadow:0 1px 20px rgba(0,0,0,.7)}
 .toast.on{opacity:1}
+/* 11:11 shower notice */
+.event{position:fixed;z-index:5;left:var(--gut);top:calc(max(22px,env(safe-area-inset-top)) + 22px);display:flex;align-items:center;gap:.7rem;font:300 10px/1.3 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--faint);opacity:0;transition:opacity 1.6s ease,color .5s;text-align:left}
+body.in .event{opacity:1}
+.event:hover{color:var(--ink)}
+.ev-dot{width:5px;height:5px;border-radius:50%;background:rgba(244,236,227,.55);flex:none}
+.event.live{color:var(--ink)}.event.live .ev-dot{background:#fff;box-shadow:0 0 8px 2px rgba(255,255,255,.55);animation:evp 2.4s ease-in-out infinite}
+@keyframes evp{50%{opacity:.35}}
+.event-sheet{position:fixed;z-index:8;left:var(--gut);top:calc(max(22px,env(safe-area-inset-top)) + 56px);max-width:min(26rem,calc(100vw - 2*var(--gut)));padding:1.4rem 0 .4rem 1.2rem;border-left:1px solid rgba(244,236,227,.3);text-shadow:0 1px 18px rgba(0,0,0,.8);background:linear-gradient(90deg,rgba(6,9,20,.82),rgba(6,9,20,.55) 70%,rgba(6,9,20,0));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding-right:1.4rem;opacity:0;transform:translateY(6px);transition:opacity .9s ease,transform .9s ease}
+.event-sheet.on{opacity:1;transform:none}
+.event-sheet h2{margin:.2rem 0 .9rem;font:300 clamp(1.7rem,4vw,2.3rem)/1.1 var(--serif)}.event-sheet h2 em{font-style:italic}
+.ev-body{margin:0 0 .9rem;font:400 1.08rem/1.5 var(--serif);color:var(--soft)}
+.ev-local,.ev-count{margin:0 0 .5rem;font:300 11px/1.5 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.ev-count{color:var(--ink)}
+body.touch-ui .event{top:auto;left:50%;transform:translateX(-50%);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 4px);z-index:6;font-size:9px;letter-spacing:.16em;white-space:nowrap}
+body.touch-ui .event-sheet{top:max(70px,env(safe-area-inset-top));max-height:calc(100vh - 140px);overflow:auto}
+body.touch-ui .caption{top:calc(max(18px,env(safe-area-inset-top)) + 28px)}
 /* touch */
 .touch{position:fixed;inset:0;z-index:2;display:none;pointer-events:none}
 body.touch-ui.in .touch{display:block}

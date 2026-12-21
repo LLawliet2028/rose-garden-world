@@ -36,7 +36,16 @@ export class Terrain {
       moss = Math.max(moss, smooth(1.35, 1.0, pf) * .85 * (1 - r));
       // path margin is slightly mossy where it meets lawn
       moss = Math.max(moss, (smooth(.95, 1.4, np.d) * (1 - smooth(1.4, 2.0, np.d))) * (fbm(x * .8, z * .8, 2, 5) > .55 ? .7 : 0));
-      d[o] = r * 255; d[o + 1] = bed * 255; d[o + 2] = clamp(moss, 0, 1) * 255; d[o + 3] = 255;
+      // pond: silty bed, pebbly shallows, a wet dark margin and moss up on the bank
+      let gravel = r, soil = bed, mossV = clamp(moss, 0, 1), ao = 255;
+      if (pf < 1.35) {
+        const inBed = 1 - smooth(.86, 1.0, pf), shallows = smooth(.55, .78, pf) * (1 - smooth(.95, 1.05, pf)), nz = fbm(x * 3.1 + 4, z * 3.1, 3, 11);
+        gravel = Math.max(r * (1 - inBed), shallows * (nz > .48 ? .9 : .25));
+        soil = Math.max(soil * (1 - inBed), inBed * (1 - .5 * shallows)) ;
+        mossV = mossV * (1 - inBed * .9) + (smooth(.9, .96, pf) * (1 - smooth(1.02, 1.3, pf)) * .55);
+        ao = 255 * (1 - .35 * smooth(1.0, .88, pf) * (pf < 1.0 ? 1 : .6));   // darker where the bank meets the water
+      }
+      d[o] = gravel * 255; d[o + 1] = soil * 255; d[o + 2] = clamp(mossV, 0, 1) * 255; d[o + 3] = ao;
     }
   }
   paintAO(x, z, radius, strength = .5) {

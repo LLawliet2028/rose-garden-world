@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { QUALITY, TIER, DEBUG, REDUCED_MOTION, WORLD } from './config.js';
+import { clamp } from './noise.js';
 import { shared, initTextureLoader, disposeTextureLoader } from './materials.js';
 import { Sky } from './sky.js';
 import { Terrain } from './terrain.js';
@@ -13,6 +14,10 @@ import { Soundscape } from './audio.js';
 import { UI } from './ui.js';
 import { Perf } from './perf.js';
 import { groundHeight } from './world.js';
+import { Meteors, showerInfo, showerClock } from './meteors.js';
+import { SunRays } from './rays.js';
+import { Fireflies } from './fireflies.js';
+import { PlanarReflection } from './reflection.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene'); const DTCAP = DEBUG ? +(new URLSearchParams(location.search).get('dtcap') || .1) : .1;
@@ -46,8 +51,12 @@ async function boot() {
   await flora.build(); terrain.commitSplat(); setLoad(.9, 'Waking the sky');
   const constellation = new Constellation(scene); await constellation.load();
   audio.onDrop = (x, z) => water.drop(x, z, .8);
+  const meteors = new Meteors(scene), rays = new SunRays(scene), flies = new Fireflies(scene); meteors.onMeteor = (d, s) => audio.meteor(d, s);
+  const urlP = new URLSearchParams(location.search); if (urlP.get('shower') === 'now') { const i = showerInfo(); showerClock.setOffset(i.start + 4000 - Date.now()); }
   if (flora.treePositions) audio.setTrees(flora.treePositions);
 
+  const refl = new PlanarReflection(renderer, scene, flora, structures); refl.exclude = water.noReflect; water.uniforms.tRefl.value = refl.texture;
+  const baseReflLevel = refl.level; let slowT = 0, fastT = 0, reflCheck = 2;
   const director = new Director({ rig, sky, constellation, flora, structures, ui, water });
   const perf = new Perf(renderer, $('stats'), DEBUG);
   rig.teleport(0, WORLD.gateZ - 3, 0); camera.position.set(0, groundHeight(0, WORLD.gateZ - 3) + WORLD.eyeHeight, WORLD.gateZ - 3);
@@ -68,6 +77,18 @@ async function boot() {
   rig.on('escape', () => { if (director.state === 'sky') director.leaveMidnight(0); else if (director.state === 'sit') director.stand(); });
   rig.on('stand', () => director.stand());
 
+  // ---- the nightly 11:11 PM IST shower: wall-clock driven, identical for everyone
+  let wasActive = false, evTimer = 0, prevTod = 0, previewing = false;
+  const liveNight = () => { if (['sky', 'toSky'].includes(director.state)) return; sky.setTarget(2, 14); ui.setTime('midnight'); director.currentTime = 'midnight'; };
+  ui.initEvent({
+    preview: () => { if (previewing) return; previewing = true; prevTod = sky.target; meteors.startPreview(90); liveNight(); ui.toast('A short preview of the 11:11 sky. Look up.', 6000); audio.bells1111(); setTimeout(() => { previewing = false; if (!showerInfo().active) { const n = prevTod < 1.5 ? (prevTod < .5 ? 'golden' : 'blue') : null; if (n) director.setTime(n); ui.toast('That was a preview. The real one falls every night at 11:11 PM IST.', 7000); } }, 96000); }
+  });
+  const watchShower = (dt) => {
+    evTimer -= dt; if (evTimer > 0) return; evTimer = .5; const info = showerInfo(); ui.updateEvent(info, previewing);
+    if (info.active && !wasActive) { wasActive = true; if (document.body.classList.contains('in')) { ui.toast("It is 11:11. The sky is opening — look up.", 8000); audio.bells1111(); liveNight(); } }
+    if (!info.active && wasActive) { wasActive = false; ui.toast('The shower has passed. It falls again tomorrow at 11:11 PM IST.', 7000); }
+  };
+
   // ---- resize / dpr
   const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200)); perf.onResize = resize; resize();
@@ -79,7 +100,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else audio.resume(); });
 
   // ---- single loop
-  const clock = new THREE.Clock(); let time = 0; const focus = new THREE.Vector3(), fwd = new THREE.Vector3(); const pxCache = { v: 0 };
+  const resV = new THREE.Vector2(); const clock = new THREE.Clock(); let time = 0; const focus = new THREE.Vector3(), fwd = new THREE.Vector3(); const pxCache = { v: 0 };
   function frame() {
     if (lost) return;
     const dt = Math.min(clock.getDelta(), DTCAP); time += dt; shared.uTime.value = time;
@@ -87,7 +108,8 @@ async function boot() {
     camera.getWorldDirection(fwd); focus.copy(camera.position).addScaledVector(fwd, 9); focus.y = groundHeight(focus.x, focus.z);
     sky.update(dt, camera, focus, time);
     const st = sky.state;
-    shared.uTrans.value = Math.max(.15, st.sunUp); shared.uNight.value = st.night;
+    const sunY = sky.u.uSunDir.value.y, golden = clamp(1 - sunY / .42, 0, 1) * st.sunUp;
+    shared.uTrans.value = Math.max(.15, st.sunUp) * (1 + .75 * golden); shared.uNight.value = st.night;
     const pxPerRad = renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360);
     sky.setPixelScale(pxPerRad * .0012);
     structures.update(dt, camera, st.lantern, time);
@@ -95,9 +117,20 @@ async function boot() {
     flora.update(dt, camera, time, st);
     director.update(dt);
     constellation.update(dt, time, camera, pxPerRad, st.stars);
+    meteors.update(dt, camera, pxPerRad, clamp(st.stars * 1.1, 0, 1), resV.set(renderer.domElement.width, renderer.domElement.height));
+    rays.update(time, camera, sky.u.uSunDir.value, sky.sun.color, golden * (1 - st.night));
+    flies.update(time, clamp((1 - st.sunUp) * 1.2 - .25, 0, 1) * (1 - .6 * clamp(st.stars - .6, 0, 1)), pxPerRad);
+    audio.setShower(meteors.level); audio.setSeated(director.state === 'sit' && rig.seated); watchShower(dt);
     audio.update(dt, camera, st, time, shared.uWind.value);
+    camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    refl.update(dt, camera, sky); water.uniforms.uTexMat.value.copy(refl.texMat); water.uniforms.uReflAmt.value = refl.amount.value;
     renderer.render(scene, camera);
     perf.frame(dt);
+    // keep the mirror from ever costing the experience: step it down when the frame rate sags, back up when there is headroom
+    reflCheck -= dt; if (reflCheck < 0 && refl.active) { reflCheck = 1.5; const fps = 1 / perf.avg();
+      if (fps < 38 && perf.n >= 60) { slowT++; fastT = 0; if (slowT >= 2) { slowT = 0; refl.setLevel(refl.level >= 2 ? -1 : refl.level + 1); perf.n = 0; } }
+      else if (fps > 57 && refl.level > baseReflLevel && perf.n >= 60) { fastT++; slowT = 0; if (fastT >= 10) { fastT = 0; refl.setLevel(refl.level < 0 ? 2 : refl.level - 1); perf.n = 0; } }
+      else { slowT = 0; fastT = 0; } }
   }
   renderer.setAnimationLoop(frame);
 
@@ -110,11 +143,12 @@ async function boot() {
     enter.disabled = true; $('intro').classList.add('gone'); document.body.classList.add('in');
     $('menu').hidden = false; rig.enabled = true; ui.hintOnce();
     setTimeout(() => $('intro').remove(), 2200);
+    if (showerInfo().active) { ui.toast('The sky is open. Look up.', 7000); liveNight(); wasActive = true; }
     const first = new URLSearchParams(location.search).get('start');
     if (first === 'midnight') director.setTime('midnight');
   };
   enter.addEventListener('click', go);
-  if (DEBUG) window.__garden = { renderer, scene, camera, sky, rig, director, flora, constellation, water, terrain, structures, perf, ui, go, THREE };
+  if (DEBUG) window.__garden = { refl, meteors, rays, audio, showerInfo, showerClock, renderer, scene, camera, sky, rig, director, flora, constellation, water, terrain, structures, perf, ui, go, THREE };
 }
 
 // ---------------------------------------------------------------- fallback (no WebGL): 2D sky with the portrait

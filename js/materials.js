@@ -63,6 +63,17 @@ function addTranslucency(sh, { power = 3, distort = .35, scale = 1, thickExpr = 
       float back = pow(clamp(dot(Vv, -Lt), 0.0, 1.0), ${power.toFixed(2)});
       vec3 tc = diffuseColor.rgb * mix(vec3(1.0), diffuseColor.rgb * 1.8, 0.5);
       reflectedLight.directDiffuse += tc * directionalLights[0].color * back * (1.0 - thick * 0.6) * ${scale.toFixed(2)} * uTrans * 0.9;
+      #ifdef PETAL_GLOW
+      {
+        // deeper, more saturated colour where thin petals let the sun through, plus soft wrap light and a warm backlit rim
+        vec3 sss = pow(diffuseColor.rgb, vec3(1.65)) * 2.4;
+        float nl = dot(normal, -Lw);
+        float wrap = max(0.0, (nl + 0.5) / 1.5) - max(0.0, nl);
+        float rim = pow(1.0 - clamp(abs(dot(normal, Vv)), 0.0, 1.0), 2.6) * clamp(dot(Vv, -Lw) * 0.8 + 0.35, 0.0, 1.0);
+        reflectedLight.directDiffuse += sss * directionalLights[0].color * (back * 0.9 * (1.0 - thick * 0.5) + wrap * 0.55) * uTrans;
+        reflectedLight.directDiffuse += mix(diffuseColor.rgb, vec3(1.0, 0.78, 0.55), 0.45) * directionalLights[0].color * rim * 0.55 * uTrans;
+      }
+      #endif
     }
     #endif
     #include <opaque_fragment>`);
@@ -80,6 +91,7 @@ export function makePetalMaterial(t) {
       #ifdef USE_COLOR
         if (color.g > color.r * 1.25) vColor.rgb = color.rgb;
       #endif`);
+    sh.fragmentShader = '#define PETAL_GLOW\n' + sh.fragmentShader;
     addTranslucency(sh, { power: 2.6, distort: .4, scale: 1.25, thickExpr: 'texture2D(roughnessMap, vRoughnessMapUv).b' });
   };
   m.customProgramCacheKey = () => 'petal';

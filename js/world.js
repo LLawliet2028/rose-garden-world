@@ -79,7 +79,10 @@ export function groundHeight(x, z) {
   // pond: level shore + basin
   const pf = pondField(x, z), shoreW = 1 - smooth(1.0, 1.9, pf);
   h = lerp(h, POND_Y + .16, shoreW);
-  h -= (WORLD.pond.depth + .1) * (1 - smooth(.15, 1.0, pf)) * (pf < 1.05 ? 1 : 0);
+  { // basin: the bank falls away below the waterline over ~1 m, then a gently dished, slightly rippled bed
+    const inside = 1 - smooth(.72, 1.0, pf), bedY = POND_Y - (.46 + .5 * (1 - smooth(0, .85, pf))) + (vnoise(x * 1.9, z * 1.9) - .5) * .05;
+    if (pf < 1.02) h = lerp(h, bedY, inside);
+  }
   // entrance plateau
   h = lerp(h, ENTRY_Y, 1 - smooth(34, 40, z + 0));
   return h;

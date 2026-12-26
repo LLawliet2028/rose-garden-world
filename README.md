@@ -49,7 +49,7 @@ Beyond the garden's north clearing a stone gate and ~110 m of steps (with rope r
 - `js/highland.js` – terrain mesh (one non-uniform grid, dense around the climb), loch shader, instanced pines and birches (leaf-card crowns), steps/gate/rails, aerial haze tinted by the sky model.
 - Walking: outside the garden you can roam a ~15 m corridor around the trail, ending at the shore.
 - The old far-ground plane in `flora.js` was removed; the Highland terrain replaces it.
-- Not built yet: the flying creature, the castle, flight controls, Highland sound.
+- Not built yet: Highland sound.
 
 ## The creature and the ride
 - `assets/models/hippogriff.glb` is built from the supplied sculpt (`tools/build-creature.mjs`, input `tools/tmp/h.stl`): welded, Y-up, simplified to ~110k triangles, skinned with a 7-bone wing rig, Meshopt-compressed (1.6 MB). It has no textures; `js/hippogriff.js` colours it procedurally and flaps the wings.
@@ -57,3 +57,10 @@ Beyond the garden's north clearing a stone gate and ~110 m of steps (with rope r
 - The sculpt is user-supplied: confirm you hold the rights to it before publishing the site.
 - Rig (29 bones, `tools/build-creature.mjs`): root, 2 tail, neck, head, and per side upper arm / forearm / hand, 5 primary-feather fans, fore-leg upper+lower, hind thigh+shin. `js/hippogriff.js` drives a bird-style beat: faster downstroke, wrist flex and hand sweep on the upstroke, feather splay, wing twist, body bob, level head, steering tail, legs tucked in flight.
 - The ride (revised): the creature stands on the shore with wings folded, watches you, turns and walks over to meet you (four-beat walk, tail swish, now and then paws the ground). E / "Climb on" puts you in the saddle (rider's view; C switches to a chase view). Takeoff, then W/S/A/D/Shift. Low over the water the talons drop and throw spray and ripples (`js/wake.js`). E / "Land" picks the nearest clear, gently sloping ground (no trees, no water) and sets down there; you can then walk anywhere on dry land. H / "Fly home" is an autopilot back to the original shore (steer to take over).
+
+## The castle
+- `assets/models/castle.glb` (about 6 MB) is built by `tools/build-castle.mjs` from `resin-cropped-by-ElectricSynapse.stl`, the one assembled castle-and-rock block in the supplied print kit (repo `hogwarts-stl-src`, inside `resin.zip`; kit by Joshua Neil Arthur per its assembly guide). The 2.0 M triangle scan is welded, turned Y-up with the cliff toward the loch, the embossed lettering on its cut face is flattened and roughened into broken rock, and three LODs are written (300k / 90k / 30k triangles, Meshopt). Rebuild: unzip the STL to `tools/tmp/castle.stl`, then `node --max-old-space-size=6000 tools/build-castle.mjs`.
+- `js/castlemodel.js` loads it into a `THREE.LOD` (desktop: 300k near, 90k beyond 900 m, 30k beyond 2 km; mobile: 90k then 30k). The mesh has no UVs, so colour is procedural: triplanar stone, bedded rock and turf below the "rock line", slate roofs and paving above it, noise-bump relief, crevice darkening from a baked per-vertex cavity value, and the deepest recesses (windows) glow warm as the light goes.
+- `js/highlandmap.js` (`CASTLE`) flattens a rounded-rectangle plateau under the footprint and lets the south wall stand out of the loch. The model sits at `CASTLE.base` with scale `CASTLE.S` (6.2 m per model unit, so about 240 m tall).
+- Flight clearance comes from a 3 m height grid of the model plus a climb envelope (`castleTop`), so the creature rises before the walls. Walking is kept out of the footprint.
+- Licence: the print kit is a fan model of a Warner Bros design, and print licences usually forbid redistribution. Check the terms on the page you downloaded it from before publishing the site; if in doubt, swap `castle.glb` for a model you may publish.

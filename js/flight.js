@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import { loadHippogriff } from './hippogriff.js';
 import { groundHeight, ROAM } from './world.js';
-import { trailAt, trailTangent, trailLen, trailDist, CIRCLES, lochField } from './highlandmap.js';
+import { trailAt, trailTangent, trailLen, trailDist, CIRCLES, lochField, CASTLE } from './highlandmap.js';
 import { Wake } from './wake.js';
 import { treeNear } from './highland.js';
+import { castleTop } from './castlemodel.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -87,6 +88,7 @@ export class Flight {
   _takeoff() {
     const S = this.cr, fp = this.fp; Object.assign(fp, { yaw: S.yaw, pitch: .3, roll: 0, speed: 2 }); fp.pos.set(S.x, this.creature.group.position.y - STAND_Y, S.z);
     this.state = 'takeoff'; this.t = 0; this.beatT = 0; this.auto = false;
+    this.takeoffYaw = Math.hypot((S.x - CASTLE.x) / CASTLE.ax, (S.z - CASTLE.z) / CASTLE.az) < 1.9 ? Math.PI : null;      // from beside the castle, swing out over the loch
     const c = this.creature; c.groundTarget = 0; c.foldTarget = 0; c.tuckTarget = 0;
     this.land.hidden = false; this.homeBtn.hidden = false; this.audio && this.audio.setFlight(1);
     this._camYaw = fp.yaw; this._camPitch = -.1; this._fov = 66;
@@ -101,7 +103,7 @@ export class Flight {
       if (z > -70 || z < -3200 || Math.abs(x) > 1400 || !onLand(x, z, 1.2)) return false;
       const h = groundHeight(x, z); if (h > 330) return false;
       for (const [a, b] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) if (Math.abs(groundHeight(x + a, z + b) - h) > 1.15) return false;     // gentle slope only
-      return trailDist(x, z) > 4 && !treeNear(x, z, 11);
+      return trailDist(x, z) > 4 && !treeNear(x, z, 11) && Math.hypot((x - CASTLE.x) / CASTLE.ax, (z - CASTLE.z) / CASTLE.az) > 1.35;
     };
     let best = null, bs = 1e9;
     for (let r = 45; r <= 520; r += 25) for (let a = -Math.PI; a < Math.PI; a += Math.PI / 14) {
@@ -143,6 +145,7 @@ export class Flight {
     if (this.state === 'takeoff') {
       this.t += dt; const u = clamp(this.t / 3.4, 0, 1);
       fp.pitch = lerp(.42, .12, sstep(.3, 1, u)); fp.speed = lerp(2, 19, sstep(0, 1, u)); fp.roll *= 1 - dt * 2;
+      if (this.takeoffYaw !== null) fp.yaw += clamp(angD(fp.yaw, this.takeoffYaw), -1, 1) * 1.3 * dt;
       this._advance(dt, true); this._pose(1.15, .92 - .25 * u, 0, true);
       if (u >= 1) { this.state = 'flying'; }
     } else if (this.state === 'flying') {
@@ -197,15 +200,15 @@ export class Flight {
     // the loch's airspace: soft walls, and clearance over the ground (but low enough over open water to skim it)
     const R = 1500, wall = Math.max(0, Math.abs(fp.pos.x) - R + 250) / 250;
     if (wall > 0) fp.yaw += clamp(angD(fp.yaw, Math.atan2(fp.pos.x, 300)), -1, 1) * Math.min(1, wall) * dt * 1.6;
-    fp.pos.x = clamp(fp.pos.x, -R, R); fp.pos.z = clamp(fp.pos.z, -3250, this.home.z + 40);
+    fp.pos.x = clamp(fp.pos.x, -R, R); fp.pos.z = clamp(fp.pos.z, -3560, this.home.z + 40);
     const gh = groundHeight(fp.pos.x, fp.pos.z), water = lochField(fp.pos.x, fp.pos.z) < 1.02 || gh < .2;
     this.overWater = water; this.surf = water ? 0 : gh;
     if (!takeoff) {
-      const minY = water ? .32 : gh + 3.4;
+      const ct = castleTop(fp.pos.x, fp.pos.z), minY = Math.max(water ? .32 : gh + 3.4, ct + 9);
       if (fp.pos.y < minY) { fp.pos.y = lerp(fp.pos.y, minY, 1 - Math.exp(-dt * 6)); if (fp.pitch < .08) fp.pitch += dt * .5; }
       const ahead = (d) => Math.max(groundHeight(fp.pos.x - Math.sin(fp.yaw) * d, fp.pos.z - Math.cos(fp.yaw) * d), 0);
-      const need = Math.max(ahead(60), ahead(130) - 8) + 9;
-      if (need > fp.pos.y && !water) fp.pitch = Math.max(fp.pitch, lerp(fp.pitch, .36, 1 - Math.exp(-dt * 1.5)));
+      const ca = (d) => castleTop(fp.pos.x - Math.sin(fp.yaw) * d, fp.pos.z - Math.cos(fp.yaw) * d), need = Math.max(ahead(60), ahead(130) - 8, ca(50) - 4, ca(110) - 6, ca(180) - 14) + 9;
+      if (need > fp.pos.y && (!water || ca(110) > -1e8)) fp.pitch = Math.max(fp.pitch, lerp(fp.pitch, .36, 1 - Math.exp(-dt * 1.5)));
       fp.pos.y = Math.min(fp.pos.y, Math.max(gh, 0) + 300);
     }
   }

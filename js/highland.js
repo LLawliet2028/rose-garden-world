@@ -7,11 +7,12 @@ import { shared, tex } from './materials.js';
 import { SKY_GLSL } from './sky.js';
 import { groundHeight } from './world.js';
 import { EXTENT } from './terrain.js';
-import { LOCH_Y, LOCH_RECT, lochField, trailAt, trailTangent, trailLen, trailDist, trailInfluence, CIRCLES, highlandHeight } from './highlandmap.js';
+import { CASTLE, LOCH_Y, LOCH_RECT, lochField, trailAt, trailTangent, trailLen, trailDist, trailInfluence, CIRCLES, highlandHeight } from './highlandmap.js';
+import { CastleModel } from './castlemodel.js';
 import { mulberry32, vnoise, fbm, smooth, lerp, clamp } from './noise.js';
 
 const HAZE = .00034;
-const AMB = { value: new THREE.Color(.05, .05, .05) };   // sky-tinted fill so shaded slopes never go black
+export const AMB = { value: new THREE.Color(.05, .05, .05) };   // sky-tinted fill so shaded slopes never go black
 export const HIGHLAND = { centre: [0, -200], half: 7000 };
 
 // ------------------------------------------------------------ shared haze shader pieces
@@ -27,7 +28,7 @@ vec3 hazeApply(vec3 col, vec3 wp){
   float f = 1.0 - exp(-hd * uHazeD * (0.4 + 1.0 * thick));
   return mix(col, hc, clamp(f, 0.0, 0.97));
 }`;
-function addHaze(sh, sky) {
+export function addHaze(sh, sky) {
   Object.assign(sh.uniforms, sky.u, { uHazeD: { value: HAZE }, uAmbLift: AMB });
   sh.vertexShader = 'varying vec3 vHW;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
     vec4 hw4 = vec4(transformed, 1.0);
@@ -58,7 +59,28 @@ function buildGrid(N) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 0, cz), H * 1.5);
+  g.userData.coarse = { xs, zs, pos, N };
   return g;
+}
+// height of the coarse mesh itself (same triangulation as buildGrid) at any point
+function coarseAt(c, x, z) {
+  const { xs, zs, pos, N } = c, find = (a, v) => { let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m] <= v) lo = m; else hi = m; } return lo; };
+  const i = find(xs, x), j = find(zs, z), fx = clamp((x - xs[i]) / (xs[i + 1] - xs[i]), 0, 1), fz = clamp((z - zs[j]) / (zs[j + 1] - zs[j]), 0, 1);
+  const H = (ii, jj) => pos[(jj * (N + 1) + ii) * 3 + 1], a0 = H(i, j), b = H(i + 1, j), cc = H(i, j + 1), d = H(i + 1, j + 1);
+  return fx + fz <= 1 ? a0 + fx * (b - a0) + fz * (cc - a0) : d + (1 - fx) * (cc - d) + (1 - fz) * (b - d);
+}
+// a fine patch of the same terrain under the castle, where the coarse grid (~20 m cells that far out) can't hold cliffs
+function buildPatch(coarse, cx, cz, half, M) {
+  const pos = new Float32Array((M + 1) * (M + 1) * 3), idx = new Uint32Array(M * M * 6), step = 2 * half / M; let o = 0;
+  for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) {
+    const x = cx - half + i * step, z = cz - half + j * step, edge = Math.min(i, M - i, j, M - j) * step, s = smooth(0, 60, edge);
+    const ch = coarseAt(coarse, x, z), th = groundHeight(x, z);
+    pos[o++] = x; pos[o++] = lerp(ch, Math.max(th, ch), s); pos[o++] = z;       // never below the coarse mesh, and equal to it at the rim
+  }
+  let q = 0;
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const a0 = j * (M + 1) + i, b = a0 + 1, c = a0 + M + 1, d = c + 1; idx[q++] = a0; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, CASTLE.y, cz), half * 1.5); return g;
 }
 
 const TRAIL_RECT = { x0: -110, z0: -430, sx: 220, sz: 410 };
@@ -242,6 +264,7 @@ function plantTrees(scene, sky, foliage) {
       if (pz > -52 && Math.abs(px) < 60) continue;                                       // keep the garden's own planting out of it
       const L = lochField(px, pz); if (L < 1.07) continue;
       if (trailDist(px, pz) < 5.5) continue;
+      if (Math.hypot(px - CASTLE.x, pz - CASTLE.z) < CASTLE.R + 50) continue;                     // the castle's rock stays clear
       const h = groundHeight(px, pz), hN = groundHeight(px + 3, pz), hS = groundHeight(px, pz + 3), slope = Math.hypot(hN - h, hS - h) / 3;
       if (slope > .62 || h > 300 || h < 1.4) continue;
       const forest = fbm(px * .0042 + 4, pz * .0042 - 2, 4, 11), edge = smooth(.38, .62, forest) * (1 - smooth(150, 300, h) * .9) * (1 - smooth(.3, .62, slope));
@@ -315,12 +338,19 @@ export class Highland {
     this.loch = await buildLoch(this.scene, this.sky); progress(.75);
     const foliage = { needle: await tex('foliage_needle', { srgb: true }), broad: await tex('foliage_broad', { srgb: true }) };
     this.trees = plantTrees(this.scene, this.sky, foliage); progress(.9);
-    this.climb = await buildClimb(this.scene); progress(1);
+    this.climb = await buildClimb(this.scene);
+    { // the castle and the fine terrain it stands on
+      const pm = mat.clone(); pm.onBeforeCompile = mat.onBeforeCompile; pm.customProgramCacheKey = mat.customProgramCacheKey; pm.polygonOffset = true; pm.polygonOffsetFactor = -2; pm.polygonOffsetUnits = -2;
+      this.patch = new THREE.Mesh(buildPatch(geo.userData.coarse, CASTLE.x, CASTLE.z + 10, 340, TIER === 'desktop' ? 220 : 140), pm); this.patch.frustumCulled = false; this.scene.add(this.patch);
+      this.castle = new CastleModel(this.scene, this.sky, TIER); await this.castle.build();
+    }
+    progress(1);
   }
   update(dt, time, st) {
     const u = this.loch.u, sky = this.sky;
     u.uAmb.value = .45 + .9 * st.sunUp + .2 * (1 - st.night) + .1; u.uLightDir.value.copy(sky.lightDir); u.uLightCol.value.copy(sky.sun.color); u.uLightI.value = Math.min(1, sky.sun.intensity / 3);
     u.uShallow.value.setRGB(.05, .075, .04).multiplyScalar(.6 + .8 * st.sunUp);
+    if (this.castle) this.castle.update(dt, time, st);
     const hz = sky.u.uHorizon.value, zn = sky.u.uZenith.value; AMB.value.setRGB(hz.r * .26 + zn.r * .1, hz.g * .26 + zn.g * .1, hz.b * .26 + zn.b * .1);
   }
 }

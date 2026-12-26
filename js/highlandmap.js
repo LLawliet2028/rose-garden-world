@@ -66,6 +66,7 @@ function ridged(x, z, oct, seed) {
 const bdist = (x, z) => Math.pow(Math.pow(Math.abs((x - WORLD.cx) / WORLD.a), 4) + Math.pow(Math.abs((z - WORLD.cz) / WORLD.b), 4), .25);
 
 // absolute ground height of the Highland world (the garden blends into it near its rim; see world.groundHeight)
+export const CASTLE = { x: 35, z: -3299, y: 58, base: -22, S: 6.2, ax: 187, az: 229, R: 250 };   // S = metres per model unit; ax/az = the flat rock's half-axes
 export function highlandHeight(x, z) {
   const Dg = Math.max(0, bdist(x, z) - 1.15), north = smooth(-60, -260, z), ramp = smooth(0, 2.4, Dg) * north;
   const L = lochField(x, z);
@@ -79,5 +80,14 @@ export function highlandHeight(x, z) {
   const bed = LOCH_Y - (3 + 52 * Math.pow(Math.max(0, 1 - L * L), .8)) + (vnoise(x * .02, z * .02, 9) - .5) * 4;
   let h = lerp(bed, land, smooth(.9, 1.03, L));
   for (const I of ISLANDS) { const d = Math.hypot(x - I.x, z - I.z) / I.r; if (d < 1.6) { const g = Math.exp(-d * d * 1.7), shore = I.h * g + (vnoise(x * .05, z * .05, 3) - .5) * 5 * g; h = Math.max(h, bed + shore * 1.12 - (L < 1 ? 0 : 0)); } }
+  { // the castle's rock: a flat-topped promontory at the loch's far end, steep toward the water
+    const dx = x - CASTLE.x, dz = z - CASTLE.z, front = smooth(-60, 60, dz);
+    // a rounded rectangle matching the model's footprint; it stops short of the south wall so that wall stands out of the water
+    const ux = Math.abs(dx / CASTLE.ax), uz = Math.abs(dz / CASTLE.az), de = Math.pow(Math.pow(ux, 6) + Math.pow(uz, 6), 1 / 6) / lerp(1.07, .9, front);
+    if (de < 2.2) {
+      const blend = lerp(.8, .09, front), w = 1 - smooth(1, 1 + blend, de);
+      if (w > 0) h = lerp(h, CASTLE.y + (vnoise(x * .05, z * .05, 17) - .5) * 1.2 * (1 - w) + (vnoise(x * .3, z * .3, 3) - .5) * .25, w);
+    }
+  }
   return h;
 }

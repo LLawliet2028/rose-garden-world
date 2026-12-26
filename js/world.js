@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { WORLD, PATH_POINTS, TUNNEL, QUALITY, SEED } from './config.js';
 import { mulberry32, fbm, vnoise, smooth, lerp, clamp } from './noise.js';
-import { highlandHeight, trailInfluence, trailDist, trailNearest, CIRCLES } from './highlandmap.js';
+import { highlandHeight, trailInfluence, trailDist, trailNearest, CIRCLES, CASTLE } from './highlandmap.js';
 
 export const curve = new THREE.CatmullRomCurve3(PATH_POINTS.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal', .5);
 const SAMPLES = 520;
@@ -122,7 +122,8 @@ export function resolveCollisions(pos, radius = .32) {
   // outer boundary: slide along the superellipse
   const bd = boundary(pos.x, pos.z), lim = .9;
   if (bd > lim && ROAM.on && pos.z < -40) {      // after a flight: walk anywhere on dry land
-    pos.x = Math.min(1450, Math.max(-1450, pos.x)); pos.z = Math.min(-45, Math.max(-3250, pos.z));
+    pos.x = Math.min(1450, Math.max(-1450, pos.x)); pos.z = Math.min(-45, Math.max(-3600, pos.z));
+    { const ex = (pos.x - CASTLE.x) / CASTLE.ax, ez = (pos.z - CASTLE.z) / CASTLE.az, e = Math.hypot(ex, ez); if (e < 1.12 && e > 1e-4) { pos.x = CASTLE.x + ex / e * 1.12 * CASTLE.ax; pos.z = CASTLE.z + ez / e * 1.12 * CASTLE.az; } }      // the castle's rock is not for walking through
     const k = Math.min(CIRCLES.length - 1, Math.max(0, Math.round((-pos.z - 490) / 45) + 1));
     for (let i = Math.max(0, k - 3); i <= Math.min(CIRCLES.length - 1, k + 3); i++) { const c = CIRCLES[i], dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), lim2 = c.r * 1.05; if (d < lim2 && d > 1e-3) { pos.x = c.x + dx / d * lim2; pos.z = c.z + dz / d * lim2; } }
   } else if (bd > lim) {

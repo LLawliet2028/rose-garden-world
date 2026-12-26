@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#789">
+<script type="importmap">{ "imports": { "three": "../vendor/three/build/three.module.js", "three/addons/": "../vendor/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { loadHippogriff, FOLD } from '../js/hippogriff.js';
+const q = new URLSearchParams(location.search);
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x8fa3b5);
+s.add(new THREE.HemisphereLight(0xcfe0ff, 0x4a3a2a, 1.1)); const d = new THREE.DirectionalLight(0xffe2b0, 3); d.position.set(40, 60, 30); s.add(d);
+if (q.get('F')) { const k = ['ux','uy','uz','fy','fz','fs','hy','hz','hs','lo','up']; q.get('F').split(',').forEach((v, i) => { if (v !== '') FOLD[k[i]] = +v; }); }
+const h = await loadHippogriff('../assets/models/hippogriff.glb'); s.add(h.group);
+if (q.get('g')) { h.ground = h.groundTarget = 1; h.fold = h.foldTarget = +(q.get('fold') ?? 1); h.walk = +(q.get('walk') || 0); h.walkPhase = +(q.get('ph') || 0); h.animate(.001, 3, { walk: h.walk }); }
+else { h.tuck = +(q.get('tuck') || 0); h.cruise(+(q.get('ph') || 0), 1, +(q.get('amp') ?? .55), 0, {}); }
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .1, 100);
+const V = { f: [0, 1.6, -9], b: [0, 2.5, 9], d: [-6, 1.2, -4], e: [0, -1.5, -7.5], t: [0, 12, .1], s: [8, 2.2, 0], q: [5, 3, -6.5], h: [-1.2, 2.2, -4.4], S: [6.5, 1.5, 0], Q: [4, 2, -5], B: [-4, 2, 5] };
+const v = q.get('v') || 'q'; cam.position.set(...V[v]); cam.lookAt(0, v === 'h' ? 1.6 : 1.5, v === 'h' ? -1.2 : -.3);
+h.group.updateMatrixWorld(true); h.mesh.computeBoundingBox(); window.minY = h.mesh.boundingBox.min.y * 0.065; r.render(s, cam); window.info = r.info.render; window.done = true;
+</script>

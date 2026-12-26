@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { WORLD, PATH_POINTS, TUNNEL, QUALITY, SEED } from './config.js';
 import { mulberry32, fbm, vnoise, smooth, lerp, clamp } from './noise.js';
+import { highlandHeight, trailInfluence, trailDist, trailNearest, CIRCLES } from './highlandmap.js';
 
 export const curve = new THREE.CatmullRomCurve3(PATH_POINTS.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal', .5);
 const SAMPLES = 520;
@@ -68,6 +69,13 @@ export function baseHeight(x, z) {
   return n * (1 - far) + hills + smooth(-5, -50, z) * 1.6 * (1 - far);
 }
 export function groundHeight(x, z) {
+  const hw = smooth(1.0, 1.28, boundary(x, z));          // beyond the garden's rim the Highland takes over
+  let h = hw >= 1 ? highlandHeight(x, z) : gardenHeight(x, z);
+  if (hw > 0 && hw < 1) h = lerp(h, highlandHeight(x, z), hw);
+  if (z < -38) { const t = trailInfluence(x, z); if (t.w > 0) h = lerp(h, t.y, t.w); }   // the climb: a cut, graded trail
+  return h;
+}
+function gardenHeight(x, z) {
   let h = baseHeight(x, z);
   const np = nearestPath(x, z);
   const pw = np.d < 90 ? 1 - smooth(2.2, 8, np.d) : 0;
@@ -113,12 +121,24 @@ export function resolveCollisions(pos, radius = .32) {
   const pf = pondField(pos.x, pos.z); if (pf < 1.0) { const dx = pos.x - WORLD.pond.x, dz = pos.z - WORLD.pond.z, l = Math.hypot(dx, dz) || 1, k = 1.02 / Math.max(pf, .05); pos.x = WORLD.pond.x + dx * k * 1; pos.z = WORLD.pond.z + dz * k * 1; if (pondField(pos.x, pos.z) < 1) { pos.x = WORLD.pond.x + dx / l * (WORLD.pond.r * 1.5); pos.z = WORLD.pond.z + dz / l * (WORLD.pond.r * 1.5); } }
   // outer boundary: slide along the superellipse
   const bd = boundary(pos.x, pos.z), lim = .9;
-  if (bd > lim) { const k = lim / bd; pos.x = WORLD.cx + (pos.x - WORLD.cx) * k; pos.z = WORLD.cz + (pos.z - WORLD.cz) * k; }
+  if (bd > lim && ROAM.on && pos.z < -40) {      // after a flight: walk anywhere on dry land
+    pos.x = Math.min(1450, Math.max(-1450, pos.x)); pos.z = Math.min(-45, Math.max(-3250, pos.z));
+    const k = Math.min(CIRCLES.length - 1, Math.max(0, Math.round((-pos.z - 490) / 45) + 1));
+    for (let i = Math.max(0, k - 3); i <= Math.min(CIRCLES.length - 1, k + 3); i++) { const c = CIRCLES[i], dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), lim2 = c.r * 1.05; if (d < lim2 && d > 1e-3) { pos.x = c.x + dx / d * lim2; pos.z = c.z + dz / d * lim2; } }
+  } else if (bd > lim) {
+    const n = pos.z < -40 ? trailNearest(pos.x, pos.z) : null;
+    if (n && n.d < 16) {            // the climb leaves the garden: roam a corridor around the trail, but keep out of the loch
+      if (n.d > 15) { const k = 15 / n.d; pos.x = n.x + (pos.x - n.x) * k; pos.z = n.z + (pos.z - n.z) * k; }
+      const c = CIRCLES[0], dx = pos.x - c.x, dz = pos.z - c.z, d = Math.hypot(dx, dz), lim2 = c.r * 1.045;
+      if (d < lim2) { pos.x = c.x + dx / d * lim2; pos.z = c.z + dz / d * lim2; }
+    } else { const k = lim / bd; pos.x = WORLD.cx + (pos.x - WORLD.cx) * k; pos.z = WORLD.cz + (pos.z - WORLD.cz) * k; }
+  }
   // entrance wall (south): impassable except through the gate gap
   const wz = WORLD.gateZ + 1.1; if (pos.z > wz - radius && Math.abs(pos.x) > 1.55) pos.z = Math.min(pos.z, wz - radius);
   pos.z = Math.min(pos.z, wz + 4);
   return pos;
 }
+export const ROAM = { on: false };   // set once the player has landed away from the trail
 export const colliderCount = () => COL.length;
 
 // --- scattering helper: jittered Poisson-ish sampling with rejection
@@ -128,7 +148,7 @@ export function scatter(count, rng, region, minDist, accept, tries = 40) {
   let attempts = 0;
   while (pts.length < count && attempts++ < count * tries) {
     const x = lerp(region.x0, region.x1, rng()), z = lerp(region.z0, region.z1, rng());
-    if (!accept(x, z)) continue;
+    if (!accept(x, z) || (z < -40 && trailDist(x, z) < 7)) continue;
     const ci = Math.floor(x / cs), cj = Math.floor(z / cs); let ok = true;
     for (let i = -1; i <= 1 && ok; i++) for (let j = -1; j <= 1 && ok; j++) { const l = g.get((ci + i) * 9973 + cj + j); if (l) for (const p of l) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < minDist * minDist) { ok = false; break; } }
     if (!ok) continue;

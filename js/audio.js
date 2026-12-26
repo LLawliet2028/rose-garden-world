@@ -102,6 +102,14 @@ export class Soundscape {
   setShower(v) { this.showerLevel = v; }
   setSky(v) { this.sky = v; }
   setSeated(v) { this.seated = v; }
+  setFlight(v) { this.flight = v; }
+  /** talons through water: a short, soft noise swish; k 0..1 */
+  splash(k) {
+    if (!this.ready || this.mode === 'off' || !this.ctx) return; const c = this.ctx, now = c.currentTime; if (now - (this._sp || 0) < .16) return; this._sp = now;
+    if (!this._nb) { const n = c.createBuffer(1, c.sampleRate * .6, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this._nb = n; }
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this._nb; f.type = 'bandpass'; f.frequency.value = 1300 + Math.random() * 900; f.Q.value = .7;
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.16 * k, now + .04); g.gain.exponentialRampToValueAtTime(.0008, now + .5); s.connect(f).connect(g).connect(this.master); s.start(now); s.stop(now + .6);
+  }
 
   update(dt, camera, st, time, wind) {
     if (!this.ctx || this.mode === 'off' || this.ctx.state !== 'running') return;
@@ -113,14 +121,15 @@ export class Soundscape {
     const B = this.bus, tc = .8;
     const dayW = Math.cos(Math.min(1, night * 1.1) * Math.PI / 2), nightW = Math.sin(Math.min(1, night * 1.1) * Math.PI / 2);   // equal-power day <-> night
     const sit = this.seated ? 1 : 0;   // sitting by the water: the little waves come forward, everything else softens
-    B.lap.gain.setTargetAtTime(.5 + .75 * sit, now, 2.5);
-    B.wind.gain.setTargetAtTime((.5 + .3 * gust) * dayW * (1 - .35 * sit), now, 2.5);
-    B.windN.gain.setTargetAtTime((.42 + .22 * gust) * nightW, now, 2.5);
+    const fl = this.flight || 0;   // riding the creature: wind rushes past, the garden sounds fall away
+    B.lap.gain.setTargetAtTime((.5 + .75 * sit) * (1 - .8 * fl), now, 2.5);
+    B.wind.gain.setTargetAtTime((.5 + .3 * gust) * dayW * (1 - .35 * sit) * (1 + 1.5 * fl), now, 1.2);
+    B.windN.gain.setTargetAtTime((.42 + .22 * gust) * nightW * (1 + 1.5 * fl), now, 1.2);
     B.leaves.gain.setTargetAtTime(.3 * gust * dayW + .12 * gust * nightW, now, 2);
     B.water.gain.setTargetAtTime(.62 * (1 - .15 * night), now, 2);
     B.crickets.gain.setTargetAtTime(.32 * smooth(.1, .65, night) * (this.sky ? .6 : 1), now, 3);
     B.air.gain.setTargetAtTime(.5 * nightG, now, 3);
-    B.birds.gain.setTargetAtTime(.55 * (1 - .4 * sit), now, tc); B.night.gain.setTargetAtTime(.6, now, tc);
+    B.birds.gain.setTargetAtTime(.55 * (1 - .4 * sit) * (1 - .85 * fl), now, tc); B.night.gain.setTargetAtTime(.6, now, tc);
     // music: crossfade golden-hour <-> night piece with the sky
     const mOn = this.mode === 'music';
     B.music.gain.setTargetAtTime(mOn ? .22 * (this.sky ? 1.1 : 1) : 0, now, 3);

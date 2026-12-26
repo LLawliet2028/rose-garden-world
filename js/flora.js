@@ -215,7 +215,7 @@ export class Flora {
     this.treeGroups = groups; this.treeLOD = new LODSet(items, groups, [QUALITY.treeHi], 260);
     this.stats.trees = items.length;
     // outer plateau beneath the hills so the world edge never shows
-    const outer = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1f3016, roughness: 1 })); outer.position.set(0, 4.15, -9); scene.add(outer);
+    // (the old far-ground plane is gone: the Highland terrain now continues past the garden's rim)
   }
 
   async buildGroundCover() {

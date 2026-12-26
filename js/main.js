@@ -18,6 +18,8 @@ import { Meteors, showerInfo, showerClock } from './meteors.js';
 import { SunRays } from './rays.js';
 import { Fireflies } from './fireflies.js';
 import { PlanarReflection } from './reflection.js';
+import { Highland } from './highland.js';
+import { Flight } from './flight.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene'); const DTCAP = DEBUG ? +(new URLSearchParams(location.search).get('dtcap') || .1) : .1;
@@ -34,7 +36,7 @@ async function boot() {
   initTextureLoader(renderer);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .08, 1500);
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 9000);
   scene.add(camera);
   const sky = new Sky(renderer, scene); sky.useTime(shared.uTime);
   const ui = new UI();
@@ -49,6 +51,7 @@ async function boot() {
   const flora = new Flora(scene, terrain, structures);
   await flora.loadModels(f => setLoad(.35 + f * .35, 'Gathering petals')); setLoad(.72, 'Planting roses');
   await flora.build(); terrain.commitSplat(); setLoad(.9, 'Waking the sky');
+  const highland = new Highland(scene, sky); await highland.build(f => setLoad(.9 + f * .05, 'Raising the hills'));
   const constellation = new Constellation(scene); await constellation.load();
   audio.onDrop = (x, z) => water.drop(x, z, .8);
   const meteors = new Meteors(scene), rays = new SunRays(scene), flies = new Fireflies(scene); meteors.onMeteor = (d, s) => audio.meteor(d, s);
@@ -58,6 +61,7 @@ async function boot() {
   const refl = new PlanarReflection(renderer, scene, flora, structures); refl.exclude = water.noReflect; water.uniforms.tRefl.value = refl.texture;
   const baseReflLevel = refl.level; let slowT = 0, fastT = 0, reflCheck = 2;
   const director = new Director({ rig, sky, constellation, flora, structures, ui, water });
+  const flight = new Flight({ scene, rig, ui, sky, audio, director }); director.flight = flight; flight.load();   // the creature streams in on its own
   const perf = new Perf(renderer, $('stats'), DEBUG);
   rig.teleport(0, WORLD.gateZ - 3, 0); camera.position.set(0, groundHeight(0, WORLD.gateZ - 3) + WORLD.eyeHeight, WORLD.gateZ - 3);
   sky.apply(0); sky.updateEnv(true); flora.forceLOD();
@@ -104,6 +108,7 @@ async function boot() {
   function frame() {
     if (lost) return;
     const dt = Math.min(clock.getDelta(), DTCAP); time += dt; shared.uTime.value = time;
+    flight.update(dt, time);
     rig.update(dt, camera, time);
     camera.getWorldDirection(fwd); focus.copy(camera.position).addScaledVector(fwd, 9); focus.y = groundHeight(focus.x, focus.z);
     sky.update(dt, camera, focus, time);
@@ -113,7 +118,7 @@ async function boot() {
     const pxPerRad = renderer.domElement.height / 2 / Math.tan(camera.fov * Math.PI / 360);
     sky.setPixelScale(pxPerRad * .0012);
     structures.update(dt, camera, st.lantern, time);
-    water.update(dt, time, st);
+    water.update(dt, time, st); highland.update(dt, time, st);
     flora.update(dt, camera, time, st);
     director.update(dt);
     constellation.update(dt, time, camera, pxPerRad, st.stars);
@@ -148,7 +153,7 @@ async function boot() {
     if (first === 'midnight') director.setTime('midnight');
   };
   enter.addEventListener('click', go);
-  if (DEBUG) window.__garden = { refl, meteors, rays, audio, showerInfo, showerClock, renderer, scene, camera, sky, rig, director, flora, constellation, water, terrain, structures, perf, ui, go, THREE };
+  if (DEBUG) window.__garden = { flight, highland, refl, meteors, rays, audio, showerInfo, showerClock, renderer, scene, camera, sky, rig, director, flora, constellation, water, terrain, structures, perf, ui, go, THREE };
 }
 
 // ---------------------------------------------------------------- fallback (no WebGL): 2D sky with the portrait

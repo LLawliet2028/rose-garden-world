@@ -14,7 +14,7 @@ export class Director {
     this.state = 'garden';       // garden | tour | inspect | toSky | sky | fromSky
     this.returnPose = null; this.returnTod = 0; this.tl = null; this.formT = 0; this.formDir = 0;
     rig.on('interrupt', () => { if (this.state === 'tour') this.endTour(true); });
-    rig.on('escape', () => { if (this.state === 'inspect') this.closeInspect(); else if (this.state === 'tour') this.endTour(true); });
+    rig.on('escape', () => { if (this.state === 'fly') this.flight && this.flight.dismount(); else if (this.state === 'inspect') this.closeInspect(); else if (this.state === 'tour') this.endTour(true); });
     rig.on('interact', () => this.interact());
   }
   // --- constellation progress runs on its own clock so it can overlap camera moves
@@ -31,6 +31,8 @@ export class Director {
   nearestHero() { const p = this.rig.pos; let best = null, bd = 2.9; for (const h of this.flora.heroes) { const d = Math.hypot(h.position.x - p.x, h.position.z - p.z); if (d < bd) { bd = d; best = h; } } return best; }
   interact() {
     if (this.state === 'inspect') return this.closeInspect();
+    if (this.state === 'fly') return this.flight && this.flight.state === 'flying' && this.flight.dismount();
+    if (this.state === 'garden' && this.flight && this.flight.nearPerch()) return this.flight.mount();
     if (this.state === 'sit') return this.stand();
     if (this.state !== 'garden') return;
     if (this.nearBench()) return this.sit();

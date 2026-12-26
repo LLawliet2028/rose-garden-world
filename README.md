@@ -42,3 +42,18 @@ The pond is a real basin (bank falls ~1 m below the waterline, silty bed, pebbly
 
 ## Pond mirror (planar reflection) and its cost controls
 `js/reflection.js` renders sky, terrain, trees, rocks, bench, lanterns and reeds into a small half-float target through a mirrored camera (roses, ground cover and particles are left out). It only runs while the pond is on screen and within 60 m, every 1-3 frames by tier, and `main.js` steps it down (then off) if the frame rate stays under ~38 fps. Measured on the pond view: the mirror pass is about 46 draw calls / 180k triangles at a 378x213 target, on top of the ~92 calls / 210k triangles main pass; it costs nothing when you look away from the pond.
+
+## The Highland (phase 1)
+Beyond the garden's north clearing a stone gate and ~110 m of steps (with rope rails) climb a trail to a saddle, then descend to the south shore of a long loch ringed by mountains.
+- `js/highlandmap.js` – pure functions for the ground (mountains, loch, trail). Everything (mesh, walking, trees, water depth) reads these.
+- `js/highland.js` – terrain mesh (one non-uniform grid, dense around the climb), loch shader, instanced pines and birches (leaf-card crowns), steps/gate/rails, aerial haze tinted by the sky model.
+- Walking: outside the garden you can roam a ~15 m corridor around the trail, ending at the shore.
+- The old far-ground plane in `flora.js` was removed; the Highland terrain replaces it.
+- Not built yet: the flying creature, the castle, flight controls, Highland sound.
+
+## The creature and the ride
+- `assets/models/hippogriff.glb` is built from the supplied sculpt (`tools/build-creature.mjs`, input `tools/tmp/h.stl`): welded, Y-up, simplified to ~110k triangles, skinned with a 7-bone wing rig, Meshopt-compressed (1.6 MB). It has no textures; `js/hippogriff.js` colours it procedurally and flaps the wings.
+- `js/flight.js`: it waits on the loch shore past the end of the trail. Walk up and press E (or "Climb on"). W/S tilt, A/D turn, Shift soars, E or "Land" brings you back. Rebuild with `node tools/build-creature.mjs`.
+- The sculpt is user-supplied: confirm you hold the rights to it before publishing the site.
+- Rig (29 bones, `tools/build-creature.mjs`): root, 2 tail, neck, head, and per side upper arm / forearm / hand, 5 primary-feather fans, fore-leg upper+lower, hind thigh+shin. `js/hippogriff.js` drives a bird-style beat: faster downstroke, wrist flex and hand sweep on the upstroke, feather splay, wing twist, body bob, level head, steering tail, legs tucked in flight.
+- The ride (revised): the creature stands on the shore with wings folded, watches you, turns and walks over to meet you (four-beat walk, tail swish, now and then paws the ground). E / "Climb on" puts you in the saddle (rider's view; C switches to a chase view). Takeoff, then W/S/A/D/Shift. Low over the water the talons drop and throw spray and ripples (`js/wake.js`). E / "Land" picks the nearest clear, gently sloping ground (no trees, no water) and sets down there; you can then walk anywhere on dry land. H / "Fly home" is an autopilot back to the original shore (steer to take over).

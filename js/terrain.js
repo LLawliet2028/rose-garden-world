@@ -66,7 +66,7 @@ export class Terrain {
   async build(scene) {
     const [grass, soil, gravel, moss, dn] = await Promise.all([tex('ground_grass', { srgb: true }), tex('ground_soil', { srgb: true }), tex('ground_gravel', { srgb: true }), tex('ground_moss', { srgb: true }), tex('ground_detail_normal')]);
     dn.repeat.set(EXTENT.sx / 2.4, EXTENT.sz / 2.4);
-    const m = new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0, normalMap: dn, normalScale: new THREE.Vector2(.85, .85), envMapIntensity: .7 });
+    const m = new THREE.MeshStandardMaterial({ roughness: .96, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, normalMap: dn, normalScale: new THREE.Vector2(.85, .85), envMapIntensity: .7 });
     const u = { tGrass: { value: grass }, tSoil: { value: soil }, tGravel: { value: gravel }, tMoss: { value: moss }, tSplat: { value: this.splatTex }, uOrigin: { value: new THREE.Vector2(EXTENT.x0, EXTENT.z0) }, uSize: { value: new THREE.Vector2(EXTENT.sx, EXTENT.sz) } };
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
